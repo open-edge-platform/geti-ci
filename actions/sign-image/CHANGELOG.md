@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.4](https://github.com/open-edge-platform/geti-ci/compare/sign-image/v0.1.3...sign-image/v0.1.4) (2026-12-01)
+
+
+### 🔧 Chores
+
+* **deps:** update github actions ([#138](https://github.com/open-edge-platform/geti-ci/issues/138)) ([27d2219](https://github.com/open-edge-platform/geti-ci/commit/27d22194c71f42146433cdef10ef0bda9baa194e))
+
 ## [0.1.3](https://github.com/open-edge-platform/geti-ci/compare/sign-image/v0.1.2...sign-image/v0.1.3) (2026-11-02)
 
 
