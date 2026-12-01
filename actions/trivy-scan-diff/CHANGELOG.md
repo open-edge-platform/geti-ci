@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/open-edge-platform/geti-ci/compare/trivy-scan-diff/v0.1.1...trivy-scan-diff/v0.1.2) (2026-12-01)
+
+
+### 🔧 Chores
+
+* **deps:** update tools ([#137](https://github.com/open-edge-platform/geti-ci/issues/137)) ([e199128](https://github.com/open-edge-platform/geti-ci/commit/e19912863f74d657cb9d38a6d0de13128a4ecb22))
+
 ## [0.1.1](https://github.com/open-edge-platform/geti-ci/compare/trivy-scan-diff/v0.1.0...trivy-scan-diff/v0.1.1) (2026-11-02)
 
 
