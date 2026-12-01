@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.7](https://github.com/open-edge-platform/geti-ci/compare/zizmor/v0.1.6...zizmor/v0.1.7) (2026-12-01)
+
+
+### 🔧 Chores
+
+* **deps:** update github actions ([#138](https://github.com/open-edge-platform/geti-ci/issues/138)) ([27d2219](https://github.com/open-edge-platform/geti-ci/commit/27d22194c71f42146433cdef10ef0bda9baa194e))
+* **deps:** update tools ([#137](https://github.com/open-edge-platform/geti-ci/issues/137)) ([e199128](https://github.com/open-edge-platform/geti-ci/commit/e19912863f74d657cb9d38a6d0de13128a4ecb22))
+
 ## [0.1.6](https://github.com/open-edge-platform/geti-ci/compare/zizmor/v0.1.5...zizmor/v0.1.6) (2026-11-02)
 
 
