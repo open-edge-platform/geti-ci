@@ -85,7 +85,7 @@ inputs:
     description: "Semgrep version"
     required: false
     # renovate: datasource=pypi depName=semgrep
-    default: 1.183.0
+    default: 1.187.0
 
 outputs:
   scan_result:

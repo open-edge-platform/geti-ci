@@ -101,7 +101,7 @@ inputs:
     description: "Trivy version"
     required: false
     # renovate: datasource=docker depName=aquasec/trivy
-    default: 0.76.1
+    default: 0.76.2
   config_path:
     description: "Path to Trivy configuration file"
     required: false
