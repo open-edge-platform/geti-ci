@@ -447,7 +447,11 @@ def main():
     for directory in (reports_directory, licenses_directory, archive_path.parent):
         directory.mkdir(parents=True, exist_ok=True)
 
-    scans = scan_images(args.syft, args.images, output_directory / "sboms")
+    try:
+        scans = scan_images(args.syft, args.images, output_directory / "sboms")
+    except (ValueError, RuntimeError) as error:
+        print(f"::error::{error}", flush=True)
+        return 1
     packages = select_packages(scans)
     license_records = collect_licenses(scans, licenses_directory)
     write_csv(
