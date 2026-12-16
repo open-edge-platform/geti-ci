@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.4](https://github.com/open-edge-platform/geti-ci/compare/bandit/v0.1.3...bandit/v0.1.4) (2026-12-16)
+
+
+### 🔧 Chores
+
+* **deps:** update github actions ([#129](https://github.com/open-edge-platform/geti-ci/issues/129)) ([bed2cfb](https://github.com/open-edge-platform/geti-ci/commit/bed2cfbd044eac48919bfe5d27e1746fc44db0d0))
+* **deps:** update github actions ([#132](https://github.com/open-edge-platform/geti-ci/issues/132)) ([c285ee7](https://github.com/open-edge-platform/geti-ci/commit/c285ee78223169c3a185043921602c929657e5db))
+* **deps:** update github actions ([#138](https://github.com/open-edge-platform/geti-ci/issues/138)) ([27d2219](https://github.com/open-edge-platform/geti-ci/commit/27d22194c71f42146433cdef10ef0bda9baa194e))
+* **deps:** update github actions ([#142](https://github.com/open-edge-platform/geti-ci/issues/142)) ([f7473d5](https://github.com/open-edge-platform/geti-ci/commit/f7473d5deb800b8d3099faba80f0454eb8f38621))
+
 ## [0.1.3](https://github.com/open-edge-platform/geti-ci/compare/bandit/v0.1.2...bandit/v0.1.3) (2026-09-01)
 
 
