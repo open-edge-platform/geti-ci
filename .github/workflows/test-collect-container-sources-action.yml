@@ -1,0 +1,171 @@
+# Integration tests for Collect Container Sources composite action
+
+name: Test Collect Container Sources Action
+
+on:
+  pull_request:
+    paths:
+      - "actions/collect-container-sources/**"
+      - ".github/workflows/test-collect-container-sources-action.yml"
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+  push:
+    branches:
+      - main
+    paths:
+      - "actions/collect-container-sources/**"
+      - ".github/workflows/test-collect-container-sources-action.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  # Test 1: An image with an LGPL (chardet) and a BSD (idna) Python package:
+  # licenses are copied for both, sources are downloaded only for chardet.
+  collect-container-sources-basic-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - &harden-runner
+        name: Harden the runner (audit all outbound calls)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - &checkout
+        name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build test image
+        shell: bash
+        run: |
+          mkdir -p test-image/site-packages
+          python3 -m pip download --no-deps --only-binary=:all: --dest test-image/wheels \
+            chardet==5.2.0 idna==3.7
+          for wheel in test-image/wheels/*.whl; do
+            python3 -m zipfile -e "$wheel" test-image/site-packages
+          done
+          cat > test-image/Dockerfile <<'EOF'
+          FROM scratch
+          COPY site-packages /usr/lib/python3/site-packages
+          EOF
+          docker build -t collect-container-sources-test:latest test-image
+
+      - name: Run Collect Container Sources
+        id: collect
+        uses: $/actions/collect-container-sources
+        with:
+          images: collect-container-sources-test:latest
+          artifact-name: collect-container-sources-basic-test
+
+      - name: Verify outputs and reports
+        shell: bash
+        env:
+          ARCHIVE_PATH: ${{ steps.collect.outputs.archive_path }}
+          LICENSES_PATH: ${{ steps.collect.outputs.licenses_path }}
+          LICENSES_INDEX_PATH: ${{ steps.collect.outputs.licenses_index_path }}
+          REPORT_PATH: ${{ steps.collect.outputs.report_path }}
+        run: |
+          for f in "$ARCHIVE_PATH" "$LICENSES_INDEX_PATH" "$REPORT_PATH"; do
+            if [[ ! -f "$f" ]]; then
+              echo "Error: expected file '$f' to exist"
+              exit 1
+            fi
+          done
+          if [[ ! -d "$LICENSES_PATH" ]]; then
+            echo "Error: expected directory '$LICENSES_PATH' to exist"
+            exit 1
+          fi
+
+          # csv module writes CRLF line endings
+          REPORT=$(tr -d '\r' < "$REPORT_PATH")
+          INDEX=$(tr -d '\r' < "$LICENSES_INDEX_PATH")
+
+          if ! grep -q '^chardet,5.2.0,python,.*,Yes,PyPI sdist,$' <<< "$REPORT"; then
+            echo "Error: chardet sources were not reported as downloaded"
+            echo "$REPORT"
+            exit 1
+          fi
+          if grep -q '^idna,' <<< "$REPORT"; then
+            echo "Error: idna (BSD) must not be selected for source download"
+            exit 1
+          fi
+          for pkg in chardet idna; do
+            if ! grep -q "^${pkg},.*,copied$" <<< "$INDEX"; then
+              echo "Error: license files for $pkg were not copied"
+              echo "$INDEX"
+              exit 1
+            fi
+          done
+
+          CONTENT=$(tar -tzf "$ARCHIVE_PATH")
+          if ! grep -q '^Third_party_source_code/python/.*/chardet-5.2.0.tar.gz$' <<< "$CONTENT"; then
+            echo "Error: chardet sdist is missing from the archive"
+            exit 1
+          fi
+          if ! grep -q '^Third_party_licenses/python/' <<< "$CONTENT"; then
+            echo "Error: license files are missing from the archive"
+            exit 1
+          fi
+          echo "✅ Basic test passed"
+
+  # Test 2: An image reference that looks like a CLI flag must be rejected.
+  collect-container-sources-invalid-image-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - *harden-runner
+
+      - *checkout
+
+      - name: Run Collect Container Sources with invalid image reference
+        id: collect
+        continue-on-error: true
+        uses: $/actions/collect-container-sources
+        with:
+          images: "--help"
+          artifact-name: collect-container-sources-invalid-image-test
+
+      - name: Verify the action failed validation
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.collect.outcome }}
+        run: |
+          if [[ "$OUTCOME" != "failure" ]]; then
+            echo "Error: expected the action to fail for an invalid image reference, got outcome '$OUTCOME'"
+            exit 1
+          fi
+          echo "✅ Invalid image reference was correctly rejected"
+
+  # Summary job - provides single point of success/failure
+  collect-container-sources-test-summary:
+    runs-on: ubuntu-latest
+    needs:
+      - collect-container-sources-basic-test
+      - collect-container-sources-invalid-image-test
+    if: always()
+    steps:
+      - name: Check test results
+        shell: bash
+        env:
+          BASIC_RESULT: ${{ needs.collect-container-sources-basic-test.result }}
+          INVALID_IMAGE_RESULT: ${{ needs.collect-container-sources-invalid-image-test.result }}
+        run: |
+          if [[ "$BASIC_RESULT" != "success" ]]; then
+            echo "❌ Basic test failed"
+            exit 1
+          fi
+          if [[ "$INVALID_IMAGE_RESULT" != "success" ]]; then
+            echo "❌ Invalid image reference test failed"
+            exit 1
+          fi
+          echo "✅ All Collect Container Sources action tests passed successfully!"

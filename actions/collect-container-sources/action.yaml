@@ -1,0 +1,102 @@
+# Collect Container Sources Action
+#
+# Scans container images with Syft, copies license files found in the images
+# and downloads sources of packages whose license metadata matches a predefined
+# pattern. Every downloaded source file is checked against the digest published
+# by its origin (PyPI, Launchpad, snapshot.debian.org).
+
+name: "Collect Container Sources"
+description: "Collects license files and package sources from container images based on SBOM license metadata"
+
+inputs:
+  images:
+    description: "Multiline list of complete container image references"
+    required: true
+  fail-on-download-error:
+    description: "Fail the action if a selected package source cannot be downloaded"
+    required: false
+    default: "true"
+  artifact-name:
+    description: "Upload artifact name. Must be unique per matrix leg when this action is used inside a strategy.matrix"
+    required: false
+    default: "collect-container-sources-results"
+  syft-version:
+    description: "Syft version"
+    required: false
+    # renovate: datasource=github-releases depName=anchore/syft
+    default: v1.51.0
+
+outputs:
+  archive_path:
+    description: "Path to the archive with Third_party_source_code/ and Third_party_licenses/"
+    value: ${{ steps.collect.outputs.archive_path }}
+  licenses_path:
+    description: "Directory with license files copied from the images"
+    value: ${{ steps.collect.outputs.licenses_path }}
+  licenses_index_path:
+    description: "Path to the license files index CSV"
+    value: ${{ steps.collect.outputs.licenses_index_path }}
+  report_path:
+    description: "Path to the source collection CSV report"
+    value: ${{ steps.collect.outputs.report_path }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install Syft
+      shell: bash
+      env:
+        INPUTS_SYFT_VERSION: ${{ inputs.syft-version }}
+      run: |
+        set -euo pipefail
+
+        if [[ ! "$INPUTS_SYFT_VERSION" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error::Invalid syft-version: $INPUTS_SYFT_VERSION"
+          exit 1
+        fi
+        SYFT_VERSION="${INPUTS_SYFT_VERSION#v}"
+
+        case "$(uname -m)" in
+          x86_64) SYFT_ARCH="amd64" ;;
+          aarch64|arm64) SYFT_ARCH="arm64" ;;
+          *) echo "::error::Unsupported runner architecture: $(uname -m)"; exit 1 ;;
+        esac
+
+        INSTALL_DIR="${RUNNER_TEMP}/collect-container-sources/bin"
+        DOWNLOAD_DIR="${RUNNER_TEMP}/collect-container-sources/syft-download"
+        ARCHIVE="syft_${SYFT_VERSION}_linux_${SYFT_ARCH}.tar.gz"
+        BASE_URL="https://github.com/anchore/syft/releases/download/v${SYFT_VERSION}"
+
+        rm -rf "$DOWNLOAD_DIR"
+        mkdir -p "$INSTALL_DIR" "$DOWNLOAD_DIR"
+        curl -sSfL --retry 3 "${BASE_URL}/${ARCHIVE}" -o "${DOWNLOAD_DIR}/${ARCHIVE}"
+        curl -sSfL --retry 3 "${BASE_URL}/syft_${SYFT_VERSION}_checksums.txt" -o "${DOWNLOAD_DIR}/checksums.txt"
+
+        grep "  ${ARCHIVE}$" "${DOWNLOAD_DIR}/checksums.txt" > "${DOWNLOAD_DIR}/checksum.txt"
+        (cd "$DOWNLOAD_DIR" && sha256sum --check checksum.txt)
+        tar -xzf "${DOWNLOAD_DIR}/${ARCHIVE}" -C "$INSTALL_DIR" syft
+
+    - name: Scan images and download package sources
+      id: collect
+      shell: bash
+      env:
+        INPUTS_IMAGES: ${{ inputs.images }}
+        INPUTS_FAIL_ON_DOWNLOAD_ERROR: ${{ inputs.fail-on-download-error }}
+      run: |
+        RESULTS_DIR="collect-container-sources-results"
+        rm -rf "$RESULTS_DIR"
+        python3 "${GITHUB_ACTION_PATH}/collect_sources.py" \
+          --syft "${RUNNER_TEMP}/collect-container-sources/bin/syft" \
+          --images="$INPUTS_IMAGES" \
+          --output-directory "$RESULTS_DIR" \
+          --fail-on-download-error "$INPUTS_FAIL_ON_DOWNLOAD_ERROR"
+
+    - name: Upload results
+      if: ${{ !cancelled() && hashFiles('collect-container-sources-results/reports/*') != '' }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: |
+          collect-container-sources-results/archive
+          collect-container-sources-results/reports
+        retention-days: 2

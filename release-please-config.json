@@ -51,6 +51,10 @@
     "actions/trivy-scan-diff": {
       "package-name": "trivy-scan-diff",
       "initial-version": "0.1.0"
+    },
+    "actions/collect-container-sources": {
+      "package-name": "collect-container-sources",
+      "initial-version": "0.1.0"
     }
   },
   "release-type": "simple",
