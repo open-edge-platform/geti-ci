@@ -146,8 +146,8 @@ jobs:
           fi
           echo "✅ Invalid image reference was correctly rejected"
 
-  # Test 3: Real Geti images.
-  collect-container-sources-geti-images-test:
+  # Test 3: Real Physical AI Studio images.
+  collect-container-sources-physical-ai-studio-test:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     permissions:
@@ -167,11 +167,11 @@ jobs:
         uses: $/actions/collect-container-sources
         with:
           images: |
-            ghcr.io/open-edge-platform/geti-cpu:develop
-            ghcr.io/open-edge-platform/geti-cuda:develop
-            ghcr.io/open-edge-platform/geti-xpu:develop
+            ghcr.io/open-edge-platform/physical-ai-studio-cpu:main
+            ghcr.io/open-edge-platform/physical-ai-studio-cuda:main
+            ghcr.io/open-edge-platform/physical-ai-studio-xpu:main
           fail-on-download-error: "false"
-          artifact-name: collect-container-sources-geti-images-test
+          artifact-name: collect-container-sources-physical-ai-studio-test
 
       - name: Verify outputs and reports
         shell: bash
@@ -186,16 +186,18 @@ jobs:
               exit 1
             fi
           done
-          # csv module writes CRLF line endings
-          if ! tr -d '\r' < "$REPORT_PATH" | grep -q ',Yes,'; then
+          # csv module writes CRLF line endings; variables avoid SIGPIPE from grep -q under pipefail
+          REPORT=$(tr -d '\r' < "$REPORT_PATH")
+          INDEX=$(tr -d '\r' < "$LICENSES_INDEX_PATH")
+          if ! grep -q ',Yes,' <<< "$REPORT"; then
             echo "Error: no package sources were downloaded"
             exit 1
           fi
-          if ! tr -d '\r' < "$LICENSES_INDEX_PATH" | grep -q ',copied$'; then
+          if ! grep -q ',copied$' <<< "$INDEX"; then
             echo "Error: no license files were copied"
             exit 1
           fi
-          echo "✅ Geti images test passed"
+          echo "✅ Physical AI Studio images test passed"
 
   # Summary job - provides single point of success/failure
   collect-container-sources-test-summary:
@@ -203,7 +205,7 @@ jobs:
     needs:
       - collect-container-sources-basic-test
       - collect-container-sources-invalid-image-test
-      - collect-container-sources-geti-images-test
+      - collect-container-sources-physical-ai-studio-test
     if: always()
     steps:
       - name: Check test results
@@ -211,7 +213,7 @@ jobs:
         env:
           BASIC_RESULT: ${{ needs.collect-container-sources-basic-test.result }}
           INVALID_IMAGE_RESULT: ${{ needs.collect-container-sources-invalid-image-test.result }}
-          GETI_IMAGES_RESULT: ${{ needs.collect-container-sources-geti-images-test.result }}
+          PHYSICAL_AI_STUDIO_RESULT: ${{ needs.collect-container-sources-physical-ai-studio-test.result }}
         run: |
           if [[ "$BASIC_RESULT" != "success" ]]; then
             echo "❌ Basic test failed"
@@ -221,8 +223,8 @@ jobs:
             echo "❌ Invalid image reference test failed"
             exit 1
           fi
-          if [[ "$GETI_IMAGES_RESULT" != "success" ]]; then
-            echo "❌ Geti images test failed"
+          if [[ "$PHYSICAL_AI_STUDIO_RESULT" != "success" ]]; then
+            echo "❌ Physical AI Studio images test failed"
             exit 1
           fi
           echo "✅ All Collect Container Sources action tests passed successfully!"
