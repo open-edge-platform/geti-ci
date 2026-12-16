@@ -146,9 +146,8 @@ jobs:
           fi
           echo "✅ Invalid image reference was correctly rejected"
 
-  # Test 3: Real Geti images. Heavy (several GB of images and sources), so manual runs only.
+  # Test 3: Real Geti images.
   collect-container-sources-geti-images-test:
-    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 180
     permissions:
@@ -222,8 +221,7 @@ jobs:
             echo "❌ Invalid image reference test failed"
             exit 1
           fi
-          # Skipped unless triggered manually
-          if [[ "$GETI_IMAGES_RESULT" != "success" && "$GETI_IMAGES_RESULT" != "skipped" ]]; then
+          if [[ "$GETI_IMAGES_RESULT" != "success" ]]; then
             echo "❌ Geti images test failed"
             exit 1
           fi
