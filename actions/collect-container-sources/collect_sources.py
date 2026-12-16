@@ -249,7 +249,9 @@ def collect_source(package, sources_directory):
         distro = f" on '{package['distro']}'" if package["distro"] else ""
         return method, f"package type '{package['type']}'{distro} is not supported"
 
-    destination = sources_directory / package["type"] / package_directory_name(package)
+    destination = (
+        sources_directory / package["type"] / package["distro"] / package_directory_name(package)
+    )
     destination.mkdir(parents=True)
     try:
         downloader(package, destination)
@@ -304,6 +306,10 @@ def write_license_file(record, relative_path, data, licenses_directory):
     if not parts or PurePosixPath(relative_path).is_absolute() or ".." in parts:
         return
     target = licenses_directory / record["type"] / package_directory_name(record) / Path(*parts)
+    if target.exists() and target.read_bytes() != data:
+        # Keep both files when different content maps to the same path.
+        digest = hashlib.sha256(data).hexdigest()[:10]
+        target = target.parent / digest / target.name
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(data)
     record["files"].add(target.relative_to(licenses_directory).as_posix())
