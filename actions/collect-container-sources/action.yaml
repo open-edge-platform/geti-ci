@@ -87,7 +87,7 @@ runs:
         rm -rf "$RESULTS_DIR"
         python3 "${GITHUB_ACTION_PATH}/collect_sources.py" \
           --syft "${RUNNER_TEMP}/collect-container-sources/bin/syft" \
-          --images "$INPUTS_IMAGES" \
+          --images="$INPUTS_IMAGES" \
           --output-directory "$RESULTS_DIR" \
           --fail-on-download-error "$INPUTS_FAIL_ON_DOWNLOAD_ERROR"
 
